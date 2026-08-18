@@ -12,10 +12,8 @@ func EvaluateEntryPermitExpiryIsBounded(ctx Context) (Result, error) {
 	if ctx.StartsAt.IsZero() || ctx.EndsAt.IsZero() || ctx.Deadline.IsZero() {
 		return Result{}, fault.New(fault.CodeInvalid, "policy.entrypermit_expiry", "window and expiry are required")
 	}
-	strictlyInside := ctx.Deadline.Before(ctx.EndsAt)
-	atBoundary := ctx.Deadline.Equal(ctx.EndsAt)
-	if !strictlyInside || atBoundary {
-		return deny("entrypermit_expiry", "entrypermit expiry must remain strictly inside inspection window"), nil
+	if ctx.Deadline.After(ctx.EndsAt) {
+		return deny("entrypermit_expiry", "entrypermit expiry cannot exceed inspection window"), nil
 	}
 	if ctx.Deadline.Before(ctx.StartsAt) {
 		return deny("entrypermit_expiry", "entrypermit expiry cannot precede inspection window"), nil
